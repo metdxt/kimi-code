@@ -21,6 +21,7 @@ export const useSessionRuntimeStore = defineStore('kimi.sessionRuntime', () => {
 
   const lastTurnReasonChangeBySession = ref<Record<string, number>>({});
   const forkInFlightBySession = ref<Record<string, boolean>>({});
+  const autoContinueAtBySession = ref<Record<string, string>>({});
 
   function runtimeFor(sessionId: string): SessionRuntime {
     let entry = runtimes.get(sessionId);
@@ -48,10 +49,22 @@ export const useSessionRuntimeStore = defineStore('kimi.sessionRuntime', () => {
     if (token !== undefined && entry?.pendingModel === token) entry.pendingModel = undefined;
   }
 
+  function setAutoContinueAt(sessionId: string, at: string): void {
+    autoContinueAtBySession.value = { ...autoContinueAtBySession.value, [sessionId]: at };
+  }
+
+  function clearAutoContinueAt(sessionId: string): void {
+    if (autoContinueAtBySession.value[sessionId] === undefined) return;
+    const next = { ...autoContinueAtBySession.value };
+    delete next[sessionId];
+    autoContinueAtBySession.value = next;
+  }
+
   function $resetSession(sessionId: string): void {
     runtimes.delete(sessionId);
     delete lastTurnReasonChangeBySession.value[sessionId];
     delete forkInFlightBySession.value[sessionId];
+    clearAutoContinueAt(sessionId);
   }
 
   function noteLastTurnReasonChange(sessionId: string): void {
@@ -64,10 +77,13 @@ export const useSessionRuntimeStore = defineStore('kimi.sessionRuntime', () => {
     profileWriteChainBySid,
     lastTurnReasonChangeBySession,
     forkInFlightBySession,
+    autoContinueAtBySession,
     runtimeFor,
     peekRuntime,
     markModelPending,
     ackModelPending,
+    setAutoContinueAt,
+    clearAutoContinueAt,
     $resetSession,
     noteLastTurnReasonChange,
   };

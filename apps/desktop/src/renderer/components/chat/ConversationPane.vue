@@ -715,6 +715,12 @@ const turnFailed = computed<boolean>(
     turns.value.length > 0,
 );
 
+const autoContinueAt = computed(() =>
+  props.sessionId === undefined
+    ? null
+    : sessionRuntimeStore().autoContinueAtBySession[props.sessionId] ?? null,
+);
+
 function handleResumeTurn(): void {
   if (!gateSubmit()) return;
   followAfterUserAction();
@@ -1043,6 +1049,7 @@ defineExpose({ loadComposerForEdit, insertComposerQuote, insertComposerPathMenti
               :turn-failed="turnFailed"
               :turn-error="turnError"
               :turn-retry="turnRetry"
+              :auto-continue-at="autoContinueAt"
               @resume-turn="handleResumeTurn"
               @fork-turn="handleForkTurn"
               @open-media="emit('openMedia', $event)"

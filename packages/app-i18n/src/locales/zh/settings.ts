@@ -92,6 +92,8 @@ export default {
     notifyUserHint: '让 agent 在对话中发布进展更新，仅对之后新建的会话生效',
     waitFor: '等待后台任务',
     waitForHint: '让 agent 通过 WaitFor 在当前回合内等待后台任务完成，无需先结束回合',
+    quotaAutoContinue: '额度恢复后自动继续',
+    quotaAutoContinueHint: '请求因套餐额度用尽而失败时，等待额度窗口恢复后自动继续被中断的回合',
     sessionMentions: '引用会话',
     sessionMentionsHint: "在 {'@'} 菜单中搜索并引用其他会话，agent 会自行读取被引用会话的记录",
     contextInspector: '上下文用量',

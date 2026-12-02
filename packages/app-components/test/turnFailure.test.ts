@@ -82,14 +82,16 @@ let props: {
   sessionId: string;
   turnFailed: boolean;
   turnError: TurnError | null;
+  autoContinueAt: string | null;
 };
 
-function mount(turnError: TurnError | null): void {
+function mount(turnError: TurnError | null, autoContinueAt: string | null = null): void {
   props = reactive({
     turns: [userTurn],
     sessionId: 's1',
     turnFailed: true,
     turnError,
+    autoContinueAt,
   });
   app = createApp({
     setup() {
@@ -150,6 +152,25 @@ describe('ChatPane turn failure', () => {
     mount({ code: 'provider.api_error', message: '', statusCode: 400 });
     await nextTick();
     expect(host.querySelector('.tf-sub')).toBeNull();
+  });
+
+  it('shows the scheduled auto-continue time in a muted line', async () => {
+    const at = '2026-01-01T12:30:00.000Z';
+    mount(null, at);
+    await nextTick();
+    const formatted = new Intl.DateTimeFormat('en', { hour: '2-digit', minute: '2-digit' }).format(
+      new Date(at),
+    );
+    expect(host.querySelector('.tf-auto')?.textContent).toBe(
+      `Continuing automatically at ${formatted}`,
+    );
+  });
+
+  it('omits the auto-continue line when the time is not a valid timestamp', async () => {
+    mount(null, 'not-a-date');
+    await nextTick();
+    expect(host.querySelector('.turn-failed')).not.toBeNull();
+    expect(host.querySelector('.tf-auto')).toBeNull();
   });
 });
 

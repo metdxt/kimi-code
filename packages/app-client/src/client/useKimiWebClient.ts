@@ -1969,6 +1969,7 @@ function onMainTurnsRemoved(entry: ConversationEntry, turnIds: readonly string[]
 }
 
 function onMainTurnStarted(entry: ConversationEntry, turn: ConversationTurn): void {
+  sessionRuntimeStore().clearAutoContinueAt(entry.sessionId);
   promptPredictionController.handleTurnStarted(entry.sessionId);
   turnPhasesOf(entry).set(turn.turn_id, 'running');
   scheduleSessionRowRefresh(entry.sessionId);
@@ -2042,6 +2043,12 @@ function extractNoticeProviderErrorCode(detail: string | undefined): string | un
 }
 
 function onMainNotice(sessionId: string, notice: ConversationNotice): void {
+  if (notice.code === 'quota_auto_continue.scheduled') {
+    if (notice.detail !== undefined && notice.detail.length > 0) {
+      sessionRuntimeStore().setAutoContinueAt(sessionId, notice.detail);
+    }
+    return;
+  }
   if (notice.level === 'error' && isLocalManagedSession(sessionId)) {
     const providerErrorCode = extractNoticeProviderErrorCode(notice.detail);
     if (isBusinessMembershipRevokedCode(providerErrorCode)) {

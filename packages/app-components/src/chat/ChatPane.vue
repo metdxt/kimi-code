@@ -75,7 +75,7 @@ import {
   type AssistantRenderBlock,
 } from '../chatTurnRendering';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const mediaLabels = computed(() => ({
   image: t('composer.attachmentImage'),
   video: t('composer.attachmentVideo'),
@@ -139,6 +139,7 @@ const props = withDefaults(
     turnFailed?: boolean;
     turnError?: { code?: string; message?: string; statusCode?: number; requestId?: string; endReason?: string } | null;
     turnRetry?: { nextAttempt: number; maxAttempts: number } | null;
+    autoContinueAt?: string | null;
   }>(),
   {
     approvals: () => [],
@@ -165,6 +166,7 @@ const props = withDefaults(
     turnFailed: false,
     turnError: null,
     turnRetry: null,
+    autoContinueAt: null,
   },
 );
 
@@ -491,6 +493,14 @@ const turnErrorMeta = computed(() => {
 const turnErrorDisplayMessage = computed(() => {
   const message = props.turnError?.message;
   return message === undefined ? '' : formatProviderErrorMessage(message);
+});
+
+const autoContinueTime = computed(() => {
+  const at = props.autoContinueAt;
+  if (at === null || at === undefined || at.length === 0) return null;
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit' }).format(date);
 });
 
 provide(BrowserToolContextKey, computed(() => browserToolContexts(props.turns)));
@@ -1715,6 +1725,7 @@ function streamingTailIndex(turn: ChatTurn): number | null {
         <span class="tf-title">{{ turnFailedTitle }}</span>
         <span v-if="turnErrorDisplayMessage" class="tf-sub">{{ turnErrorDisplayMessage }}</span>
         <span v-if="turnErrorMeta" class="tf-meta" :title="turnErrorMeta">{{ turnErrorMeta }}</span>
+        <span v-if="autoContinueTime" class="tf-auto">{{ t('conversation.turnFailedAutoContinue', { time: autoContinueTime }) }}</span>
       </div>
       <Button v-if="!readOnly" variant="secondary" size="sm" @click="emit('resumeTurn')">
         {{ t('conversation.turnFailedResume') }}
@@ -2293,6 +2304,11 @@ function streamingTailIndex(turn: ChatTurn): number | null {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tf-auto {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  line-height: var(--leading-normal);
 }
 .a-msg {
   align-self: flex-start;

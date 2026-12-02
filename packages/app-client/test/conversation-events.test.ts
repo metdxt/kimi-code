@@ -758,6 +758,41 @@ describe('model turn error notices', () => {
   });
 });
 
+describe('quota auto-continue notices', () => {
+  const autoContinueNotice = {
+    type: 'notice',
+    level: 'info',
+    title: 'Quota exhausted',
+    code: 'quota_auto_continue.scheduled',
+  } as const;
+  const scheduled = { ...autoContinueNotice, detail: '2026-01-01T00:05:00.000Z' } as const;
+
+  it('records the scheduled continuation time without toasting and clears it on the next turn', async () => {
+    const h = await boot();
+    const { sessionRuntimeStore } = await import('../src/stores/sessionRuntime');
+    h.warningsStore().resetWarnings();
+
+    h.frame('s1', scheduled);
+
+    expect(sessionRuntimeStore().autoContinueAtBySession['s1']).toBe(scheduled.detail);
+    expect(h.warningsStore().warnings).toEqual([]);
+
+    h.startTurn('s1', 0, 'msg_0', 'continue');
+    expect(sessionRuntimeStore().autoContinueAtBySession['s1']).toBeUndefined();
+  });
+
+  it('ignores a scheduled notice without a detail timestamp', async () => {
+    const h = await boot();
+    const { sessionRuntimeStore } = await import('../src/stores/sessionRuntime');
+    h.warningsStore().resetWarnings();
+
+    h.frame('s1', autoContinueNotice);
+
+    expect(sessionRuntimeStore().autoContinueAtBySession['s1']).toBeUndefined();
+    expect(h.warningsStore().warnings).toEqual([]);
+  });
+});
+
 describe('compaction failures', () => {
   const REFUSED = 'APIStatusError: The example service refused to summarize.';
   const cancelled = { type: 'notice', level: 'warning', title: 'Context compaction did not finish', code: 'compaction.cancelled' } as const;

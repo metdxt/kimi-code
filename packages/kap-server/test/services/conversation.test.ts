@@ -7,6 +7,7 @@ import {
   InteractionRequestEvent,
   InteractionResolvedEvent,
   makeAgentScopeContext,
+  QuotaAutoContinueScheduled,
   type IAgentScopeHandle,
 } from '@moonshot-ai/agent-core-v2';
 import type { CollectionView } from '@moonshot-ai/agent-core-v2/_base/di/collection';
@@ -1136,6 +1137,27 @@ async function runningTurn(h: FeedHarness): Promise<void> {
 }
 
 describe('conversation feed', () => {
+  it('forwards a scheduled quota auto-continue as an info notice', async () => {
+    const h = feedHarness([]);
+    await h.dispatcher.restore();
+    await h.feed.ready;
+    const resetAt = Date.UTC(2026, 0, 1);
+    const firesAt = resetAt + 60_000;
+
+    await h.dispatcher.dispatch(new QuotaAutoContinueScheduled({ agentId: 'main', resetAt, firesAt }));
+    await flushed();
+
+    expect(h.events).toEqual([
+      expect.objectContaining({
+        type: 'notice',
+        level: 'info',
+        code: 'quota_auto_continue.scheduled',
+        title: 'Waiting for the plan quota window to reset; this turn will continue automatically.',
+        detail: new Date(firesAt).toISOString(),
+      }),
+    ]);
+  });
+
   it('publishes turn continuation on live turn.ended frames, REST pages, and replay', async () => {
     const h = feedHarness([]);
     await runningTurn(h);

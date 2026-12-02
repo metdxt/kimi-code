@@ -11,6 +11,7 @@ import { LifecycleScope } from '#/app/scopes';
 import { Error2, ErrorCodes, isError2, SessionErrors, unwrapErrorCause } from '#/errors';
 import { ISessionIndex, type SessionSummary } from '#/app/sessionIndex/sessionIndex';
 import { IAgentCronService } from '#/features/cron/cronService';
+import { IAgentQuotaAutoContinueService } from '#/features/quotaAutoContinue/quotaAutoContinueService';
 import type { SessionMeta } from '#/session/sessionMetadata/sessionMetadata';
 import { ISessionLockService, type SessionLockLease } from '#/persistence/interface/sessionLock';
 import { IAgentLifecycleService } from '#/session/agentLifecycle/agentLifecycle';
@@ -367,10 +368,15 @@ export class SessionManager implements ISessionManager {
 
   private async retained(handle: ISessionScopeHandle): Promise<boolean> {
     const agents = handle.accessor.get(IAgentLifecycleService);
-    const hasCron = agents
-      .list()
-      .some((agent) => (agents.handleOf(agent.agentId)?.accessor.get(IAgentCronService).list().length ?? 0) > 0);
-    if (hasCron) return true;
+    const hasScheduledWork = agents.list().some((agent) => {
+      const agentHandle = agents.handleOf(agent.agentId);
+      if (agentHandle === undefined) return false;
+      return (
+        agentHandle.accessor.get(IAgentCronService).list().length > 0 ||
+        agentHandle.accessor.get(IAgentQuotaAutoContinueService).hasPending()
+      );
+    });
+    if (hasScheduledWork) return true;
     const activity = handle.accessor.get(ISessionActivityView).state();
     return activity.busy || activity.pendingInteraction !== 'none';
   }

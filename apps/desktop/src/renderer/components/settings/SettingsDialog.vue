@@ -133,6 +133,19 @@ const waitForToggleEnabled = computed(
 const waitForLockedByEnv = computed(() => waitForFeature.value?.source === 'env');
 const waitForLocked = computed(() => waitForLockedByEnv.value || labProfilePending.value);
 
+const quotaAutoContinueFeature = computed(() => findExperimentalFeature('quota_auto_continue'));
+const quotaAutoContinueEnabled = computed(
+  () =>
+    quotaAutoContinueFeature.value?.enabled ??
+    configStore().experimentalFlags['quota_auto_continue'] === true,
+);
+const quotaAutoContinueLockedByEnv = computed(
+  () => quotaAutoContinueFeature.value?.source === 'env',
+);
+const quotaAutoContinueLocked = computed(
+  () => quotaAutoContinueLockedByEnv.value || labProfilePending.value,
+);
+
 const sessionMentionsFeature = computed(() => findExperimentalFeature('session_mentions'));
 const sessionMentionsToggleEnabled = computed(
   () => sessionMentionsFeature.value?.enabled ?? sessionMentions.value,
@@ -199,6 +212,12 @@ async function onNotifyUserChange(on: boolean): Promise<void> {
 async function onWaitForChange(on: boolean): Promise<void> {
   if (await configStore().setExperimentalFlag('wait_for', on)) {
     track('settings_changed', { key: 'wait-for', value: on ? 'on' : 'off', source_panel: 'settings' });
+  }
+}
+
+async function onQuotaAutoContinueChange(on: boolean): Promise<void> {
+  if (await configStore().setExperimentalFlag('quota_auto_continue', on)) {
+    track('settings_changed', { key: 'quota-auto-continue', value: on ? 'on' : 'off', source_panel: 'settings' });
   }
 }
 
@@ -1587,6 +1606,21 @@ defineExpose({ confirmDiscard });
                 :disabled="waitForLocked"
                 :label="t('settings.lab.waitFor')"
                 @update:model-value="onWaitForChange"
+              />
+            </div>
+            <div class="row">
+              <span class="rlabel">
+                {{ t('settings.lab.quotaAutoContinue') }}
+                <span class="hint">{{ t('settings.lab.quotaAutoContinueHint') }}</span>
+                <span v-if="quotaAutoContinueLockedByEnv && quotaAutoContinueFeature" class="hint">
+                  {{ t('settings.lab.lockedByEnv', { env: quotaAutoContinueFeature.env }) }}
+                </span>
+              </span>
+              <Switch
+                :model-value="quotaAutoContinueEnabled"
+                :disabled="quotaAutoContinueLocked"
+                :label="t('settings.lab.quotaAutoContinue')"
+                @update:model-value="onQuotaAutoContinueChange"
               />
             </div>
             <div class="row">

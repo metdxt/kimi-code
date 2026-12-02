@@ -92,6 +92,8 @@ export default {
     notifyUserHint: 'Let the agent post progress updates in the conversation. Only applies to sessions created afterwards.',
     waitFor: 'Wait for background tasks',
     waitForHint: 'Let the agent use WaitFor to wait for background tasks within the current turn instead of ending the turn first.',
+    quotaAutoContinue: 'Auto-continue after quota reset',
+    quotaAutoContinueHint: 'When a request fails because your plan quota is used up, wait for the quota window to reset and continue the interrupted turn automatically.',
     sessionMentions: 'Session mentions',
     sessionMentionsHint: "Search for and reference other sessions from the {'@'} menu. The agent reads the referenced session logs on its own.",
     contextInspector: 'Context usage',

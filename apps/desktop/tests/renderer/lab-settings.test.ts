@@ -35,7 +35,7 @@ async function flush(): Promise<void> {
 }
 
 describe('SettingsDialog Lab two-tier layout', () => {
-  it('renders Beta (context_inspector, prompt_prediction) and Experimental (notify_user, wait_for, session_mentions, sidebar_multi_tab, tower)', async () => {
+  it('renders Beta (context_inspector, prompt_prediction) and Experimental (notify_user, wait_for, quota_auto_continue, session_mentions, sidebar_multi_tab, tower)', async () => {
     vi.stubGlobal('kimiDesktop', undefined);
     const setConfig = vi.fn().mockResolvedValue({ providers: {} });
     const getMeta = vi.fn().mockResolvedValue(null);
@@ -113,6 +113,17 @@ describe('SettingsDialog Lab two-tier layout', () => {
         source: 'default',
       },
       {
+        id: 'quota_auto_continue',
+        title: 'Auto-continue after quota reset',
+        description: 'Wait for plan quota to reset',
+        env: 'KIMI_CODE_EXPERIMENTAL_QUOTA_AUTO_CONTINUE',
+        stage: 'experimental',
+        effectTiming: 'immediate',
+        enabled: false,
+        active: false,
+        source: 'default',
+      },
+      {
         id: 'session_mentions',
         title: 'Session mentions',
         description: 'Reference sessions',
@@ -152,6 +163,7 @@ describe('SettingsDialog Lab two-tier layout', () => {
       prompt_prediction: false,
       notify_user: false,
       wait_for: false,
+      quota_auto_continue: false,
       session_mentions: false,
       sidebar_multi_tab: false,
       tower: false,
@@ -215,7 +227,7 @@ describe('SettingsDialog Lab two-tier layout', () => {
       labSections[0]!.querySelector('.settings-group button[role="switch"][aria-label="开启全部 Beta 功能"]'),
     ).toBeNull();
     expect(labSections[0]!.querySelectorAll('.settings-group .row')).toHaveLength(2);
-    expect(labSections[1]!.querySelectorAll('.settings-group .row')).toHaveLength(5);
+    expect(labSections[1]!.querySelectorAll('.settings-group .row')).toHaveLength(6);
 
     const betaMasterSwitch = document.querySelector<HTMLButtonElement>(
       'button[role="switch"][aria-label="开启全部 Beta 功能"]',
@@ -232,6 +244,9 @@ describe('SettingsDialog Lab two-tier layout', () => {
     const waitForSwitch = document.querySelector<HTMLButtonElement>(
       'button[role="switch"][aria-label="等待后台任务"]',
     )!;
+    const quotaAutoContinueSwitch = document.querySelector<HTMLButtonElement>(
+      'button[role="switch"][aria-label="额度恢复后自动继续"]',
+    )!;
     const sessionMentionsSwitch = document.querySelector<HTMLButtonElement>(
       'button[role="switch"][aria-label="引用会话"]',
     )!;
@@ -246,6 +261,7 @@ describe('SettingsDialog Lab two-tier layout', () => {
     expect(promptPredictionSwitch.getAttribute('aria-checked')).toBe('false');
     expect(notifySwitch.getAttribute('aria-checked')).toBe('false');
     expect(waitForSwitch.getAttribute('aria-checked')).toBe('false');
+    expect(quotaAutoContinueSwitch.getAttribute('aria-checked')).toBe('false');
     expect(sessionMentionsSwitch.getAttribute('aria-checked')).toBe('false');
     expect(sidebarTabsSwitch.getAttribute('aria-checked')).toBe('false');
     expect(towerSwitch.getAttribute('aria-checked')).toBe('true');
@@ -318,6 +334,13 @@ describe('SettingsDialog Lab two-tier layout', () => {
     expect(setConfig).toHaveBeenCalledWith({ experimental: { desktop: { wait_for: true } } });
     expect(waitForSwitch.getAttribute('aria-checked')).toBe('true');
 
+    quotaAutoContinueSwitch.click();
+    await flush();
+    expect(setConfig).toHaveBeenCalledWith({
+      experimental: { desktop: { quota_auto_continue: true } },
+    });
+    expect(quotaAutoContinueSwitch.getAttribute('aria-checked')).toBe('true');
+
     sessionMentionsSwitch.click();
     await flush();
     expect(setConfig).toHaveBeenCalledWith({
@@ -344,7 +367,9 @@ describe('SettingsDialog Lab two-tier layout', () => {
     expect(promptPredictionSwitch.getAttribute('aria-checked')).toBe('true');
 
     configStore().experimentalFeatures = configStore().experimentalFeatures.map((feature) =>
-      feature.id === 'prompt_prediction' || feature.id === 'wait_for'
+      feature.id === 'prompt_prediction' ||
+      feature.id === 'wait_for' ||
+      feature.id === 'quota_auto_continue'
         ? { ...feature, enabled: true, active: true, source: 'env' }
         : feature,
     );
@@ -352,8 +377,10 @@ describe('SettingsDialog Lab two-tier layout', () => {
 
     expect(promptPredictionSwitch.disabled).toBe(true);
     expect(waitForSwitch.disabled).toBe(true);
+    expect(quotaAutoContinueSwitch.disabled).toBe(true);
     expect(document.body.textContent).toContain('KIMI_CODE_EXPERIMENTAL_PROMPT_PREDICTION');
     expect(document.body.textContent).toContain('KIMI_CODE_EXPERIMENTAL_WAIT_FOR');
+    expect(document.body.textContent).toContain('KIMI_CODE_EXPERIMENTAL_QUOTA_AUTO_CONTINUE');
 
     configStore().experimentalBeta = { ...configStore().experimentalBeta!, enabled: true, source: 'env' };
     await flush();
@@ -368,6 +395,7 @@ describe('SettingsDialog Lab two-tier layout', () => {
     expect(contextSwitch.disabled).toBe(true);
     expect(notifySwitch.disabled).toBe(true);
     expect(waitForSwitch.disabled).toBe(true);
+    expect(quotaAutoContinueSwitch.disabled).toBe(true);
     expect(sessionMentionsSwitch.disabled).toBe(true);
     expect(sidebarTabsSwitch.disabled).toBe(true);
     expect(towerSwitch.disabled).toBe(true);

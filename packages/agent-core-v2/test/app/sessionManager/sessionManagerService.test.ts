@@ -16,6 +16,7 @@ import { FakeEnvironment } from '#/environment/fakeEnvironment';
 import { EnvironmentRegistry } from '#/environment/environmentRegistry';
 import { ErrorCodes } from '#/errors';
 import { IAgentCronService } from '#/features/cron/cronService';
+import { IAgentQuotaAutoContinueService } from '#/features/quotaAutoContinue/quotaAutoContinueService';
 import type { IHostFileSystem } from '#/os/interface/hostFileSystem';
 import { InMemorySessionLockService } from '#/persistence/backends/memory/sessionLockService';
 import { Program } from '#/program/program';
@@ -607,6 +608,7 @@ describe('SessionManager closeIfIdle', () => {
     readonly busy?: boolean;
     readonly pending?: 'none' | 'approval' | 'question';
     readonly cronTasks?: number;
+    readonly quotaAutoContinuePending?: boolean;
   }
 
   const managers: SessionManager[] = [];
@@ -619,14 +621,21 @@ describe('SessionManager closeIfIdle', () => {
       busy: false,
       pending: 'none' as const,
       cronTasks: 0,
+      quotaAutoContinuePending: false,
       activeAt: Date.now(),
       ...guards,
     };
     const agent = {
       accessor: {
-        get: (token: unknown) => token === IAgentCronService
-          ? { list: () => Array.from({ length: state.cronTasks }) }
-          : undefined,
+        get: (token: unknown) => {
+          if (token === IAgentCronService) {
+            return { list: () => Array.from({ length: state.cronTasks }) };
+          }
+          if (token === IAgentQuotaAutoContinueService) {
+            return { hasPending: () => state.quotaAutoContinuePending };
+          }
+          return undefined;
+        },
       },
     };
     const handle = {
@@ -720,6 +729,7 @@ describe('SessionManager closeIfIdle', () => {
     ['a pending approval', { pending: 'approval' }],
     ['a pending question', { pending: 'question' }],
     ['pending cron tasks', { cronTasks: 1 }],
+    ['a pending quota auto-continue', { quotaAutoContinuePending: true }],
   ];
 
   it.each(eligibilityCases)('retains sessions with %s', async (_label, guards) => {

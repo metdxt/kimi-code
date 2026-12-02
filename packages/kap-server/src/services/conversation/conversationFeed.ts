@@ -14,6 +14,7 @@ import {
   InteractionRequestEvent,
   InteractionResolvedEvent,
   PromptCompleted,
+  QuotaAutoContinueScheduled,
   SubagentSpawned,
   type DurableAgentRuntimeParticipant,
   type IAgentScopeHandle,
@@ -274,6 +275,14 @@ export class ConversationFeed implements IDisposable {
       }),
       bus.subscribe(AgentErrorEvent, (event) => {
         this.notify(errorNotice(event));
+      }),
+      bus.subscribe(QuotaAutoContinueScheduled, (event) => {
+        this.notify({
+          level: 'info',
+          code: 'quota_auto_continue.scheduled',
+          title: 'Waiting for the plan quota window to reset; this turn will continue automatically.',
+          detail: new Date(event.firesAt).toISOString(),
+        });
       }),
       bus.subscribe(CompactionCancelled, () => {
         this.notify(COMPACTION_CANCELLED_NOTICE);
